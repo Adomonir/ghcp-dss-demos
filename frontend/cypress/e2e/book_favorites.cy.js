@@ -36,6 +36,32 @@ describe('Book Favorites App', () => {
     cy.get('h2').contains('My Favorite Books').should('exist');
   });
 
+  it('should report removal failures and remove favorites without deleting books', () => {
+    cy.contains('Login').click();
+    cy.get('input[name="username"]').type(user.username);
+    cy.get('input[name="password"]').type(user.password);
+    cy.get('button#login').click();
+    cy.get('h2').contains('My Favorite Books').should('exist');
+    cy.get('li').first().find('strong').invoke('text').then(title => {
+      cy.intercept({ method: 'DELETE', url: '**/api/favorites/*', times: 1 }, { statusCode: 500 }).as('failedRemoval');
+      cy.get('li').contains(title).parent().contains('Remove from Favorites').click();
+      cy.wait('@failedRemoval');
+      cy.get('[role="alert"]').should('contain', 'Failed to remove');
+      cy.get('li').should('contain', title);
+
+      cy.intercept('DELETE', '**/api/favorites/*').as('removeFavorite');
+      cy.get('li').contains(title).parent().contains('Remove from Favorites').click();
+      cy.wait('@removeFavorite').its('response.statusCode').should('eq', 200);
+      cy.get('[role="status"]').should('contain', `${title} was removed`);
+      cy.contains('li', title).should('not.exist');
+      cy.reload();
+      cy.get('h2').contains('My Favorite Books').should('exist');
+      cy.contains('No favorite books yet.').should('exist');
+      cy.get('a#books-link').click();
+      cy.contains(title).should('exist');
+    });
+  });
+
   it('should logout and protect routes', () => {
     // Login first
     cy.contains('Login').click();
