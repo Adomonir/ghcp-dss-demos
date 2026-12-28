@@ -43,7 +43,10 @@ function createFavoritesRouter({ usersFile, booksFile, readJSON, writeJSON, auth
       .filter(b => user.favorites.some(item =>
         item === b.id || (typeof item === 'object' && item !== null && item.id === b.id)
       ))
-      .map(book => ({ ...book, comment: getFavoriteComment(user, book.id) }));
+      .map(book => {
+        const comment = getFavoriteComment(user, book.id);
+        return comment ? { ...book, comment } : { ...book };
+      });
     res.json(favorites);
   });
 
@@ -100,6 +103,26 @@ function createFavoritesRouter({ usersFile, booksFile, readJSON, writeJSON, auth
   router.post('/:bookId/comment', authenticateToken, updateFavoriteComment);
   router.put('/:bookId/comment', authenticateToken, updateFavoriteComment);
   router.patch('/:bookId/comment', authenticateToken, updateFavoriteComment);
+
+  router.delete('/:bookId', authenticateToken, (req, res) => {
+    const bookId = req.params.bookId;
+    const users = readJSON(usersFile);
+    const user = users.find(u => u.username === req.user.username);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (!Array.isArray(user.favorites)) user.favorites = [];
+    user.favorites = user.favorites.filter(item =>
+      item !== bookId &&
+      !(typeof item === 'object' && item !== null && item.id === bookId)
+    );
+    if (user.favoriteComments && typeof user.favoriteComments === 'object') {
+      delete user.favoriteComments[bookId];
+    }
+    if (user.comments && typeof user.comments === 'object') {
+      delete user.comments[bookId];
+    }
+    writeJSON(usersFile, users);
+    res.status(200).json({ message: 'Book removed from favorites' });
+  });
 
   return router;
 }
