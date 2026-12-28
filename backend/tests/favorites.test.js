@@ -111,4 +111,49 @@ describe('Favorites API', () => {
       .send({ bookId: '1' });
     expect(res.statusCode).toBe(401);
   });
+
+  it('PUT /api/favorites/:bookId/comment should add a comment to a favorite', async () => {
+    const token = getToken('sandra');
+    const users = JSON.parse(fs.readFileSync(usersFile, 'utf-8'));
+    const sandra = users.find(u => u.username === 'sandra');
+    const favoriteId = sandra.favorites[0];
+    const res = await request(app)
+      .put(`/api/favorites/${favoriteId}/comment`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ comment: 'A memorable favorite' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.comment).toBe('A memorable favorite');
+
+    const getRes = await request(app)
+      .get('/api/favorites')
+      .set('Authorization', `Bearer ${token}`);
+    const favorite = getRes.body.find(book => book.id === favoriteId);
+    expect(favorite.comment).toBe('A memorable favorite');
+  });
+
+  it('PUT /api/favorites/:bookId/comment should reject a non-favorite', async () => {
+    const token = getToken('sandra');
+    const books = JSON.parse(fs.readFileSync(booksFile, 'utf-8'));
+    const users = JSON.parse(fs.readFileSync(usersFile, 'utf-8'));
+    const sandra = users.find(u => u.username === 'sandra');
+    const nonFavorite = books.find(b => !sandra.favorites.includes(b.id));
+    if (!nonFavorite) return;
+    const res = await request(app)
+      .put(`/api/favorites/${nonFavorite.id}/comment`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ comment: 'Not a favorite yet' });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('PUT /api/favorites/:bookId/comment should require a comment', async () => {
+    const token = getToken('sandra');
+    const users = JSON.parse(fs.readFileSync(usersFile, 'utf-8'));
+    const sandra = users.find(u => u.username === 'sandra');
+    const favoriteId = sandra.favorites[0];
+    const res = await request(app)
+      .put(`/api/favorites/${favoriteId}/comment`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ comment: '   ' });
+    expect(res.statusCode).toBe(400);
+  });
 });

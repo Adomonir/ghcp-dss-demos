@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { fetchFavorites } from '../store/favoritesSlice';
+import { fetchFavorites, updateFavoriteComment } from '../store/favoritesSlice';
 import { useNavigate } from 'react-router-dom';
 
 const Favorites = () => {
@@ -9,6 +9,8 @@ const Favorites = () => {
   const status = useAppSelector(state => state.favorites.status);
   const token = useAppSelector(state => state.user.token);
   const navigate = useNavigate();
+  const [comments, setComments] = useState({});
+  const [savingCommentId, setSavingCommentId] = useState(null);
 
   useEffect(() => {
     if (!token) {
@@ -17,6 +19,23 @@ const Favorites = () => {
     }
     dispatch(fetchFavorites(token));
   }, [dispatch, token, navigate]);
+
+  useEffect(() => {
+    setComments(Object.fromEntries(
+      favorites.map(book => [book.id, book.comment || ''])
+    ));
+  }, [favorites]);
+
+  const handleSaveComment = async (bookId) => {
+    setSavingCommentId(bookId);
+    await dispatch(updateFavoriteComment({
+      token,
+      bookId,
+      comment: comments[bookId] || '',
+    }));
+    dispatch(fetchFavorites(token));
+    setSavingCommentId(null);
+  };
 
   if (status === 'loading') return <div>Loading...</div>;
   if (status === 'failed') return <div>Failed to load favorites.</div>;
@@ -45,6 +64,27 @@ const Favorites = () => {
           {favorites.map(book => (
             <li key={book.id}>
               <strong>{book.title}</strong> by {book.author}
+              <label htmlFor={`favorite-comment-${book.id}`}>
+                Comment
+              </label>
+              <textarea
+                id={`favorite-comment-${book.id}`}
+                name={`favorite-comment-${book.id}`}
+                value={comments[book.id] || ''}
+                onChange={event => setComments(current => ({
+                  ...current,
+                  [book.id]: event.target.value,
+                }))}
+                placeholder="Add a comment about this favorite"
+                rows={3}
+              />
+              <button
+                type="button"
+                onClick={() => handleSaveComment(book.id)}
+                disabled={savingCommentId === book.id}
+              >
+                {savingCommentId === book.id ? 'Saving...' : 'Save Comment'}
+              </button>
             </li>
           ))}
         </ul>

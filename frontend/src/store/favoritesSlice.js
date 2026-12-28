@@ -19,6 +19,25 @@ export const addFavorite = createAsyncThunk('favorites/addFavorite', async ({ to
   return bookId;
 });
 
+export const updateFavoriteComment = createAsyncThunk(
+  'favorites/updateFavoriteComment',
+  async ({ token, bookId, comment }) => {
+    const res = await fetch(`http://localhost:4000/api/favorites/${bookId}/comment`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ comment }),
+    });
+    if (!res.ok) {
+      const body = await res.json();
+      throw new Error(body.message || 'Failed to update favorite comment');
+    }
+    return { bookId, comment };
+  }
+);
+
 const favoritesSlice = createSlice({
   name: 'favorites',
   initialState: { items: [], status: 'idle' },
@@ -33,6 +52,10 @@ const favoritesSlice = createSlice({
       .addCase(fetchFavorites.rejected, state => { state.status = 'failed'; })
       .addCase(addFavorite.fulfilled, (state, action) => {
         // After adding, fetch the updated favorites list to ensure UI is in sync
+      })
+      .addCase(updateFavoriteComment.fulfilled, (state, action) => {
+        const favorite = state.items.find(item => item.id === action.payload.bookId);
+        if (favorite) favorite.comment = action.payload.comment;
       });
   },
 });
