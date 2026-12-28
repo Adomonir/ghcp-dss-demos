@@ -1,7 +1,7 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 
-function createAuthRouter({ usersFile, readJSON, writeJSON, SECRET_KEY }) {
+function createAuthRouter({ usersFile, readJSON, writeJSON, authenticateToken, SECRET_KEY }) {
   const router = express.Router();
 
   router.post('/register', (req, res) => {
@@ -11,7 +11,7 @@ function createAuthRouter({ usersFile, readJSON, writeJSON, SECRET_KEY }) {
     if (users.find(u => u.username === username)) {
       return res.status(409).json({ message: 'User already exists' });
     }
-    users.push({ username, password, favorites: [] });
+    users.push({ username, password, type: 'Member', favorites: [] });
     writeJSON(usersFile, users);
     res.status(201).json({ message: 'User registered' });
   });
@@ -22,7 +22,13 @@ function createAuthRouter({ usersFile, readJSON, writeJSON, SECRET_KEY }) {
     const user = users.find(u => u.username === username && u.password === password);
     if (!user) return res.status(401).json({ message: 'Invalid credentials' });
     const token = jwt.sign({ username }, SECRET_KEY, { expiresIn: '1h' });
-    res.json({ token });
+    res.json({ token, type: user.type || 'Member' });
+  });
+
+  router.get('/me', authenticateToken, (req, res) => {
+    const user = readJSON(usersFile).find(u => u.username === req.user.username);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ type: user.type || 'Member' });
   });
 
   return router;

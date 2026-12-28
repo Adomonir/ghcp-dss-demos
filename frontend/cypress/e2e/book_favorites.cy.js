@@ -20,7 +20,23 @@ describe('Book Favorites App', () => {
     cy.get('input[name="password"]').type(user.password);
     cy.get('button#login').click();
     cy.contains(`Hi, ${user.username}`).should('exist');
+    cy.get('header').should('contain', `Hi, ${user.username} (Member)`);
+    cy.reload();
+    cy.get('header').should('contain', `Hi, ${user.username} (Member)`);
     cy.contains('Favorites').should('exist');
+  });
+
+  it('displays and restores the administrator type for an existing session', () => {
+    cy.contains('Login').click();
+    cy.get('input[name="username"]').type('sandra');
+    cy.get('input[name="password"]').type('sandra');
+    cy.get('button#login').click();
+    cy.get('header').should('contain', 'Hi, sandra (Administrator)');
+    cy.window().then(win => win.localStorage.removeItem('userType'));
+    cy.reload();
+    cy.get('header').should('contain', 'Hi, sandra (Administrator)');
+    cy.get('button#logout').click();
+    cy.window().its('localStorage.userType').should('be.undefined');
   });
 
   it('should show books and allow adding to favorites', () => {
