@@ -1,8 +1,10 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
+const { rateLimit } = require('express-rate-limit');
 
 function createAuthRouter({ usersFile, readJSON, writeJSON, authenticateToken, SECRET_KEY }) {
   const router = express.Router();
+  const currentUserLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120 });
 
   router.post('/register', (req, res) => {
     const { username, password } = req.body;
@@ -25,7 +27,7 @@ function createAuthRouter({ usersFile, readJSON, writeJSON, authenticateToken, S
     res.json({ token, type: user.type || 'Member' });
   });
 
-  router.get('/me', authenticateToken, (req, res) => {
+  router.get('/me', currentUserLimiter, authenticateToken, (req, res) => {
     const user = readJSON(usersFile).find(u => u.username === req.user.username);
     if (!user) return res.status(404).json({ message: 'User not found' });
     res.json({ type: user.type || 'Member' });

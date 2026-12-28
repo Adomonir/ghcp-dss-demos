@@ -77,6 +77,13 @@ describe('Auth API', () => {
       const current = await request(typedApp).get('/api/me').set('Authorization', 'Bearer ' + login.body.token);
       expect(current.body.type).toBe('Member');
     });
+
+    it('limits repeated current-user lookups', async () => {
+      for (let i = 0; i < 120; i++) {
+        expect((await request(typedApp).get('/api/me')).statusCode).toBe(401);
+      }
+      expect((await request(typedApp).get('/api/me')).statusCode).toBe(429);
+    });
   });
 
   it('POST /api/register should succeed with valid data', async () => {
