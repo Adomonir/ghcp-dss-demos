@@ -7,6 +7,7 @@
 
 Book Favorites is a full-stack web application that allows users to:
 - Register for a new account or log in with existing credentials
+- See your Member or Administrator account type in the header
 - Browse a curated list of 50 books
 - Add books from their personal favorites list
 - View their favorite books in a dedicated section
@@ -83,4 +84,5 @@ Book Favorites is a full-stack web application that allows users to:
 
 6. **Usage:**
    - Register a new account or log in with an existing one (`sandra`/`sandra`)).
+   - New accounts are Members. Administrators are assigned by setting a user's `type` to `Administrator` in `backend/data/users.json`; existing users without a type are Members.
    - Browse books, add favorites, and enjoy the app!

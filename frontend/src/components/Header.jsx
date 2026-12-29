@@ -1,11 +1,29 @@
+import { useEffect } from 'react';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
-import { logout } from '../store/userSlice';
+import { logout, setUserType } from '../store/userSlice';
 import { useNavigate } from 'react-router-dom';
 
 const Header = () => {
   const username = useAppSelector(state => state.user.username);
+  const token = useAppSelector(state => state.user.token);
+  const type = useAppSelector(state => state.user.type);
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    fetch('http://localhost:4000/api/me', {
+      headers: { Authorization: 'Bearer ' + token },
+      signal: controller.signal,
+    })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data && !controller.signal.aborted) dispatch(setUserType(data.type));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [token, dispatch]);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -66,7 +84,7 @@ const Header = () => {
               Favorites
             </a>
           </nav>
-          <span style={{ color: '#fff', fontWeight: 600, whiteSpace: 'nowrap', display: 'inline-block' }}>Hi, {username}</span>
+          <span style={{ color: '#fff', fontWeight: 600, whiteSpace: 'nowrap', display: 'inline-block' }}>Hi, {username}{type && ` (${type})`}</span>
           <button id="logout" onClick={handleLogout} style={{ padding: '0.3rem 1rem', fontSize: '1rem', background: '#fff', color: '#20b2aa', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Logout</button>
         </div>
       )}
